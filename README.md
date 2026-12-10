@@ -59,7 +59,7 @@ avoiding Windows `TEMP` paths or directories owned by a different test runner.
 - `POST /decide`: one event JSON object, with the contest's response schema.
 - `GET /`: browser demo page with buttons for both synthetic scenarios. Open the
   service's base URL to run real events and inspect responses without a terminal.
-- `GET /demo/examples/1` and `/demo/examples/2`: fresh synthetic scenarios for the
+- `GET /demo/examples/1` through `/demo/examples/4`: fresh synthetic scenarios for the
   page; pressing Run sends each event to the same `/decide` endpoint as the grader.
 - `POST /demo/manual`: build a fresh scenario from integer `balance`, `amount`,
   and `sim_minutes` plus boolean `new_payee`. The browser provides editable fields
@@ -101,9 +101,13 @@ HTTP-wide lock. A gap's timer starts with the first waiting higher-sequence even
 after the configured timeout, all missing slots before the smallest pending event
 are skipped. Later deliveries for those slots receive `STALE_SEQ`.
 
-Canonical payload comparison ignores JSON object-key order, retains value types
-and unknown fields, and distinguishes a changed payload from an identical retry.
+Canonical payload comparison ignores JSON object-key order and only the top-level
+`received_at` field. It retains all other fields, value types, and unknown fields,
+and distinguishes a changed payload from an identical retry.
 Duplicate responses retain their original balances, rules, status, and explanation.
+Older saved fingerprints are normalized when loaded; stored responses are never
+recomputed. A retry with a different valid arrival timestamp has no ledger,
+capacity, history, rule-compilation, or analyst effect.
 State is changed on a copy and made visible only after storage commits. PostgreSQL
 revision checks prevent stale snapshots from overwriting committed state.
 
@@ -116,6 +120,11 @@ Gemini key selects Gemini; otherwise it selects OpenAI. Gemini defaults to
 `gemini-3.5-flash-lite`, configurable with `GEMINI_MODEL`; OpenAI defaults to
 `gpt-4.1-mini`, configurable with `OPENAI_MODEL`. Only rule texts and the published
 language catalog go to the selected provider, not transactions or balances.
+An exact, fully anchored grammar handles explicit amount-only rules without a
+model call (the published numeric comparison, outcome, reason, freeze, and stop
+words). It accepts an entire ruleset only if every enabled rule matches that
+grammar. Any unsupported wording or compound condition uses the AI compiler;
+the fast path never guesses based on rule IDs, examples, or expected answers.
 Gemini transports each condition tree as a JSON-encoded string to avoid its
 recursive-schema complexity limit. The adapter decodes it and applies the same
 strict condition validation before activating or caching any rules.
@@ -176,9 +185,15 @@ provider limits before relying on this setup:
 
 ## Assumptions and limits
 
-- The supplied documents do not define how multiple matching rules combine.
-  The agreed default is **DECLINE > HOLD > APPROVE**, distinct reason codes in
-  evaluation order. `app/rules/policy.py` isolates this assumption for correction.
+- Organizer clarification: the strictest matched decision wins (**DECLINE > HOLD
+  > APPROVE**). Only matching rules with that winning rule-engine decision
+  contribute reason codes. Reasons remain distinct and in evaluation order;
+  `matched_rules` still lists every matched rule up to a matching stop rule.
+- Browser checks "Check winning rules" and "Check duplicate arrivals" cover
+  mixed rule decisions and retries with different arrival timestamps. The latter
+  compares entire replayed responses and leaves the displayed current balance
+  unchanged when an original historical balance is replayed. They are also
+  available as `scripts/demo.py 3` and `scripts/demo.py 4`.
 - The gap-timer interpretation above is explicit; confirm it against organizer
   guidance if more precise instructions become available.
 - Participant Guidelines were referenced but absent from the supplied ZIP. Obtain

@@ -39,6 +39,7 @@
             <div class="prediction" id="prediction" aria-live="polite"></div><button class="run" id="run-manual" type="submit">Run my test →</button>
           </form><p class="rule-note">Rule: decline and freeze if the SIM swap was ≤60 whole minutes ago, the payee is new, and the amount is ≥৳50,000. Insufficient funds is checked first.</p>
         </article>
+        <article class="card"><div class="tag">Organizer clarification checks</div><h2>Rules, reasons & retries.</h2><p>Match APPROVE, HOLD, and DECLINE together. Then retry the same payment with a different arrival timestamp—even after its balance has changed.</p><div class="outcome">Only the winning decision contributes reasons.<br>Duplicates replay the complete original response.</div><button class="run" data-demo="3">Check winning rules →</button><button class="run" data-demo="4" style="margin-top:10px">Check duplicate arrivals →</button></article>
         <article class="card"><div class="tag">Scenario 01 · Account takeover</div><h2>Catch it. Freeze it.</h2><p>A recent SIM swap. A new payee. A transfer of ৳60,000. Watch the rule engine stop the payment and freeze the account.</p><div class="outcome">Expected: DECLINE + FREEZE<br>Protected balance: ৳100,000</div><button class="run" data-demo="1">Run takeover demo →</button></article>
         <article class="card refund"><div class="tag">Scenario 02 · Analyst review</div><h2>Hold. Investigate. Release.</h2><p>Two failed logins trigger a hold on ৳15,000. A fraud verdict releases the funds, followed by a salary credit.</p><div class="outcome">Expected: HOLD → FRAUD verdict<br>Final available balance: ৳55,000</div><button class="run" data-demo="2">Run hold & refund demo →</button></article>
       </section>
@@ -135,6 +136,7 @@
         const scenario = number === 'manual' ? await request('/demo/manual', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)}) : await request('/demo/examples/' + number);
         if (!scenario.response.ok) throw new Error('Unable to load the scenario.');
         const {events, expected} = scenario.body;
+        const originalResponses = new Map();
         byId('balance').textContent = taka(events[0].config.accounts[0].balance);
         for (let index = 0; index < events.length; index++) {
           const event = events[index]; activeRow = step(event);
@@ -143,11 +145,14 @@
           const started = performance.now();
           const {response, body} = await request('/decide', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(event)});
           const elapsed = Math.round(performance.now() - started);
-          const passed = response.status === 200 && Object.entries(expected[index]).every(([key, value]) => same(body[key], value));
+          const identity = event.session_id + ':' + event.seq;
+          const replay = originalResponses.has(identity);
+          const passed = response.status === 200 && Object.entries(expected[index]).every(([key, value]) => same(body[key], value)) && (!replay || same(body, originalResponses.get(identity)));
+          if (!replay && response.status === 200) originalResponses.set(identity, body);
           activeRow.badge.textContent = passed ? 'PASS' : 'FAIL'; activeRow.badge.dataset.state = passed ? 'ok' : 'bad';
-          activeRow.note.textContent = 'HTTP ' + response.status + ' · ' + elapsed + ' ms · ' + (body.explanation || body.error || body.decision || 'Response received');
+          activeRow.note.textContent = 'HTTP ' + response.status + ' · ' + elapsed + ' ms · ' + (replay ? 'Duplicate: checking full original response. ' : '') + (body.explanation || body.error || body.decision || 'Response received');
           showJson(activeRow, 'Actual API response', body); showJson(activeRow, 'Request and expected fields', {request:event, expected:expected[index]});
-          if (typeof body.balance_after === 'number') byId('balance').textContent = taka(body.balance_after);
+          if (!replay && typeof body.balance_after === 'number') byId('balance').textContent = taka(body.balance_after);
           byId('decision').textContent = body.decision || 'Error';
           if (!passed) {
             const message = body.error === 'COMPILATION_FAILED' ? 'Rule compilation failed. Check the service logs and Gemini quota, then run a new demo.' : 'The API response did not match this scenario’s expected result.';

@@ -232,7 +232,7 @@ async def test_browser_demo_serves_unique_valid_sessions_without_credentials(mon
             assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
             assert 'data-demo="1"' in page.text and 'data-demo="2"' in page.text
             assert "private-browser-test-key" not in page.text
-            for number, expected_count in ((1, 5), (2, 7)):
+            for number, expected_count in ((1, 5), (2, 7), (3, 4), (4, 8)):
                 response = await client.get(f"/demo/examples/{number}")
                 assert response.status_code == 200
                 scenario = response.json()
@@ -242,7 +242,7 @@ async def test_browser_demo_serves_unique_valid_sessions_without_credentials(mon
                 another = (await client.get(f"/demo/examples/{number}")).json()
                 assert another["events"][0]["session_id"] != scenario["events"][0]["session_id"]
                 assert "private-browser-test-key" not in response.text
-            assert (await client.get("/demo/examples/3")).status_code == 404
+            assert (await client.get("/demo/examples/5")).status_code == 404
 
 
 @pytest.mark.parametrize("balance,amount,minutes,new_payee,decision,remaining,reason", [

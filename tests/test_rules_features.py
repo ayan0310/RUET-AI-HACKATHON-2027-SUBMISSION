@@ -41,7 +41,7 @@ def test_nested_missing_and_multi_match_policy():
              rule("R-C", {"all": []}, reason="MULE_ACTIVITY", priority=2)]
     decision, reasons, matches, facts = evaluate(state(rules=rules), event(2))
     assert decision == "DECLINE"
-    assert reasons == ["ACCOUNT_TAKEOVER", "MULE_ACTIVITY"]
+    assert reasons == ["ACCOUNT_TAKEOVER"]
     assert [r["id"] for r in matches] == ["R-A", "R-B", "R-C"]
     assert facts == {"f.undefined_risk": None}
 

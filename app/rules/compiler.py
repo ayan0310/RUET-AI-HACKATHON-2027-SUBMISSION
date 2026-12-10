@@ -9,6 +9,7 @@ import httpx
 from app.errors import CompilationError
 from app.features import EVENT_FIELDS, FEATURES
 from app.rules.evaluator import OPERATORS
+from app.rules.simple_parser import parse_amount_rules
 
 COMPILER_VERSION = "night-watch-v3"
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
@@ -166,6 +167,9 @@ class RuleCompiler:
     async def compile(self, source):
         if not any(r["enabled"] for r in source["rules"]):
             return {"version": source["version"], "default": source["default"], "rules": []}
+        exact = parse_amount_rules(source)
+        if exact is not None:
+            return validate_compilation(source, exact)
         # Version names do not change translation. Metadata stays local.
         content = [{"id": r["id"], "text": r["text"]} for r in source["rules"] if r["enabled"]]
         cache_key = hashlib.sha256(json.dumps(

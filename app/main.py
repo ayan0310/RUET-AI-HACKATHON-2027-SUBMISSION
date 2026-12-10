@@ -54,7 +54,7 @@ def create_app(storage=None, compiler=None):
 
     @application.get("/demo/examples/{number}")
     async def demo_example(number: str):
-        if number not in {"1", "2"}:
+        if number not in {"1", "2", "3", "4"}:
             return JSONResponse({"error": "UNKNOWN_DEMO"}, status_code=404)
         title, events, expected = example(int(number))
         return {"title": title, "events": events, "expected": expected}

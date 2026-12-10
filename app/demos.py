@@ -1,5 +1,6 @@
 """Synthetic demo scenarios shared by the browser and command-line client."""
 import uuid
+import copy
 from datetime import datetime, timedelta
 
 
@@ -47,7 +48,7 @@ def example(number):
                      "reason_codes": ["ACCOUNT_TAKEOVER"], "actions": [{"type": "FREEZE", "account_id": "A-DEMO"}]},
                     {"decision": "DECLINE", "balance_after": 100000, "reason_codes": ["ACCOUNT_FROZEN"]},
                     {"decision": "ACK"}]
-    else:
+    elif number == 2:
         title = "Hold a suspicious payment and release its funds after a FRAUD verdict"
         text = ("If both the customer has failed to log in 2 or more times in the 45 minutes before this event "
                 "and the amount is at least 10000 Taka, then hold it for the analysts as an account takeover, "
@@ -62,6 +63,47 @@ def example(number):
         expected = [{"decision": "ACK"}, {"decision": "ACK"}, {"decision": "ACK"},
                     {"decision": "HOLD", "balance_after": 35000, "reason_codes": ["ACCOUNT_TAKEOVER"]},
                     {"decision": "ACK"}, {"decision": "APPROVE", "balance_after": 55000}, {"decision": "ACK"}]
+    elif number == 3:
+        title = "Strictest matching decision wins; only winning reasons are returned"
+        beginning = start(session, 10000, "")
+        beginning["config"]["rules"]["rules"] = [
+            {"id": "R-APPROVE", "priority": 10, "enabled": True,
+             "text": "If the amount is at least 1000 Taka, approve it with no fraud reason, and keep checking the rest."},
+            {"id": "R-HOLD", "priority": 20, "enabled": True,
+             "text": "If the amount is at least 2000 Taka, hold it for the analysts as mule activity, and keep checking the rest."},
+            {"id": "R-DECLINE", "priority": 30, "enabled": True,
+             "text": "If the amount is at least 3000 Taka, decline it as an account takeover, freeze the account, and keep checking the rest."}]
+        events = [beginning, transfer(session, 2, "22:01:00", 5000),
+                  transfer(session, 3, "22:02:00", 1000), envelope(session, 4, "SESSION_END", "22:03:00")]
+        expected = [{"decision": "ACK"},
+                    {"decision": "DECLINE", "reason_codes": ["ACCOUNT_TAKEOVER"],
+                     "matched_rules": ["R-APPROVE", "R-HOLD", "R-DECLINE"], "balance_after": 10000,
+                     "actions": [{"type": "FREEZE", "account_id": "A-DEMO"}]},
+                    {"decision": "DECLINE", "reason_codes": ["ACCOUNT_FROZEN"], "balance_after": 10000},
+                    {"decision": "ACK"}]
+    elif number == 4:
+        title = "Repeated deliveries with different received_at replay the original response"
+        beginning = start(session, 10000, "")
+        beginning["config"]["rules"]["rules"] = []
+        payment = transfer(session, 2, "22:01:00", 3000)
+        def duplicate(clock):
+            repeated = copy.deepcopy(payment)
+            repeated["received_at"] = f"2026-12-10T{clock}+06:00"
+            return repeated
+        events = [beginning, payment, duplicate("22:01:30"),
+                  envelope(session, 3, "SALARY_CREDIT", "22:02:00", customer=CUSTOMER,
+                           account_id="A-DEMO", amount=1000, source="Demo Employer"),
+                  duplicate("22:03:00"),
+                  envelope(session, 4, "SALARY_CREDIT", "22:04:00", customer=CUSTOMER,
+                           account_id="A-DEMO", amount=1, source="Balance verification"),
+                  envelope(session, 5, "SESSION_END", "22:05:00"), duplicate("22:06:00")]
+        original = {"decision": "APPROVE", "reason_codes": ["NONE"], "matched_rules": [],
+                    "actions": [], "balance_after": 7000}
+        expected = [{"decision": "ACK"}, original, original,
+                    {"decision": "APPROVE", "balance_after": 8000}, original,
+                    {"decision": "APPROVE", "balance_after": 8001}, {"decision": "ACK"}, original]
+    else:
+        raise ValueError("Unknown demo")
     return title, events, expected
 
 

@@ -23,10 +23,16 @@ class SessionState:
 
     @classmethod
     def load(cls, value: dict) -> "SessionState":
-        return cls(**value)
+        state = cls(**value)
+        # Existing snapshots used a fingerprint that included received_at.
+        # Normalize identities without changing or re-evaluating old responses.
+        for stored in state.responses.values():
+            stored["fingerprint"] = fingerprint(stored["event"])
+        return state
 
 
 def fingerprint(event: dict) -> str:
-    """Canonical JSON preserves bool/number types and ignores object key order."""
+    """Ignore only top-level received_at; preserve every other field and type."""
     import json
-    return json.dumps(event, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    identity = {key: value for key, value in event.items() if key != "received_at"}
+    return json.dumps(identity, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
