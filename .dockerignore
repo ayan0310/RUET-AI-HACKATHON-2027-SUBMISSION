@@ -1,0 +1,11 @@
+.git
+.venv
+.venv-lib
+.rulebook-reading
+.rulebook-preview
+.env
+data
+tests
+__pycache__
+*.zip
+*.pdf

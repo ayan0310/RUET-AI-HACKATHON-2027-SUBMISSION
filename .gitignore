@@ -1,0 +1,21 @@
+# Temporary files used to read the rulebook PDF
+/.rulebook-reading/
+/.rulebook-preview/
+
+# Runtime, credentials, and Python build artifacts
+.env
+.env.*
+!.env.example
+.venv/
+.venv-lib/
+data/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.test-artifacts/
+.ruff_cache/
+*.egg-info/
+
+# Local Neon CLI installation
+.neon-tools/
+.neon
