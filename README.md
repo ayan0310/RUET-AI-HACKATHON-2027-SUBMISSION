@@ -61,6 +61,12 @@ avoiding Windows `TEMP` paths or directories owned by a different test runner.
   service's base URL to run real events and inspect responses without a terminal.
 - `GET /demo/examples/1` and `/demo/examples/2`: fresh synthetic scenarios for the
   page; pressing Run sends each event to the same `/decide` endpoint as the grader.
+- `POST /demo/manual`: build a fresh scenario from integer `balance`, `amount`,
+  and `sim_minutes` plus boolean `new_payee`. The browser provides editable fields
+  and presets for exact thresholds, one Taka below, expired SIM-swap recency,
+  insufficient funds, and an existing payee. Limits are 0–1e12 balance, 1–1e12
+  amount, and 0–300 whole minutes. This creates demo inputs, not decisions;
+  actual results still come from submitting each event to `/decide`.
 - No authentication, callbacks, polling, or dashboard required by the grader.
 - Ordinary events return 200. Invalid requests return the contest's 400 codes.
   Conflicting duplicates and skipped sequence numbers return 409.

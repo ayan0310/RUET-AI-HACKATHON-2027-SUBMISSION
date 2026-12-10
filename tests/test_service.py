@@ -245,6 +245,54 @@ async def test_browser_demo_serves_unique_valid_sessions_without_credentials(mon
             assert (await client.get("/demo/examples/3")).status_code == 404
 
 
+@pytest.mark.parametrize("balance,amount,minutes,new_payee,decision,remaining,reason", [
+    (100000, 50000, 60, True, "DECLINE", 100000, "ACCOUNT_TAKEOVER"),
+    (100000, 49999, 60, True, "APPROVE", 50001, "NONE"),
+    (100000, 50000, 61, True, "APPROVE", 50000, "NONE"),
+    (49999, 50000, 60, True, "DECLINE", 49999, "INSUFFICIENT_FUNDS"),
+    (100000, 50000, 60, False, "APPROVE", 50000, "NONE"),
+    (100000, 50000, 0, True, "DECLINE", 100000, "ACCOUNT_TAKEOVER"),
+    (100000, 50000, 300, True, "APPROVE", 50000, "NONE"),
+])
+async def test_manual_browser_edges_against_engine(balance, amount, minutes, new_payee, decision, remaining, reason):
+    class ManualCompiler:
+        async def compile(self, source):
+            return {"version": source["version"], "default": source["default"], "rules": [
+                rule("R-DEMO", {"all": [leaf("f.mins_since_sim_swap", "lte", 60),
+                     leaf("counterparty.is_new", "eq", True), leaf("event.amount", "gte", 50000)]},
+                     decision="DECLINE", freeze=True, stop=True, priority=10)]}
+    app = create_app(SQLiteStorage(":memory:"), ManualCompiler())
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            scenario = (await client.post("/demo/manual", json={"balance": balance, "amount": amount,
+                "sim_minutes": minutes, "new_payee": new_payee})).json()
+            times = [e["ts"] for e in scenario["events"]]
+            assert times == sorted(set(times))
+            for delivery in scenario["events"]:
+                validate(delivery)
+                response = await client.post("/decide", json=delivery)
+                assert response.status_code == 200
+                if delivery["type"] == "TRANSFER":
+                    body = response.json()
+                    assert body["decision"] == decision and body["balance_after"] == remaining
+                    assert body["reason_codes"] == [reason]
+                    if reason == "ACCOUNT_TAKEOVER":
+                        assert body["actions"] == [{"type": "FREEZE", "account_id": "A-DEMO"}]
+                    elif reason == "INSUFFICIENT_FUNDS":
+                        assert body["matched_rules"] == [] and not body.get("facts")
+
+
+@pytest.mark.parametrize("change", [{"balance": True}, {"balance": -1}, {"amount": 0},
+                                    {"sim_minutes": 301}, {"sim_minutes": 1.5}, {"new_payee": "true"}])
+async def test_manual_browser_rejects_invalid_inputs(change):
+    app = create_app(SQLiteStorage(":memory:"), DirectCompiler())
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/demo/manual", json={"balance": 100000, "amount": 50000,
+                "sim_minutes": 60, "new_payee": True, **change})
+            assert response.status_code == 400 and response.json() == {"error": "INVALID_DEMO_FIELD"}
+
+
 async def test_official_night_zero_engine_replay():
     night = json.loads((Path(__file__).parents[1] / "fixtures" / "night_0.json").read_text(encoding="utf-8"))
     takeover = rule("R-ATO-02", {"all": [leaf("f.mins_since_sim_swap", "lte", 60),

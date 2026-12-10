@@ -15,8 +15,10 @@
     .layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:22px}.scenarios{display:flex;flex-direction:column;gap:16px}.card,.console{border:1px solid #28354a;border-radius:16px;background:#111c2e}.card{padding:23px}.card .tag{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#82c6ff}.card h2{font-size:20px;margin:9px 0}.card p{font-size:14px;margin:0 0 16px;color:#a6b5cb}.outcome{padding:11px 0 17px;font-size:12px;border-top:1px solid #28354a;color:#c1d1e7}.run{width:100%;border:0;border-radius:9px;background:#6ab8ff;color:#0b1726;font-weight:750;padding:11px 16px}.card:nth-child(2) .run{background:#50d6b3}.card:nth-child(2) .tag{color:#50d6b3}
     .console{min-width:0;overflow:hidden;display:flex;flex-direction:column}.console-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:17px 20px;border-bottom:1px solid #28354a}.console-head h2{font-size:14px;margin:0}.counter{font-size:12px;color:#99adc7}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#28354a;border-bottom:1px solid #28354a}.metric{padding:16px 20px;background:#111c2e}.metric small{display:block;color:#9cacc4;font-size:11px;text-transform:uppercase;letter-spacing:1px}.metric strong{display:block;font-size:23px;font-variant-numeric:tabular-nums;margin-top:3px}.progress{height:3px;background:#1a2941}.progress>div{height:100%;width:0;background:#50d6b3;transition:width .2s}
     .status{padding:15px 20px;font-size:13px;margin:0;color:#b6c7dd;border-bottom:1px solid #28354a}.status[data-state="bad"]{color:#ffb6a6}.status[data-state="ok"]{color:#6aefc5}.events{padding:0 20px;max-height:570px;overflow:auto;flex:1;min-height:330px}.empty{padding:65px 15px;text-align:center;color:#8fa3bf}.empty strong{display:block;color:#c1d1e7;margin-bottom:8px}.step{padding:15px 0;border-bottom:1px solid #263348}.step:last-child{border-bottom:0}.step-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.event-name{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}.badge{font-size:10px;letter-spacing:1px;border-radius:5px;padding:3px 7px;font-weight:750;background:#213449;color:#c5d7ed}.badge[data-state="ok"]{color:#70edc6;background:#173d34}.badge[data-state="bad"]{color:#ffb4ab;background:#4c292b}.step-note{font-size:12px;color:#a7b8d0;margin:7px 0}details{font-size:12px;color:#8fcaff;margin-top:8px}summary{cursor:pointer}pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c6d7ec;background:#0b1423;border-radius:7px;padding:12px;max-height:300px;overflow:auto}footer{display:flex;justify-content:space-between;gap:15px;margin-top:23px;font-size:12px;color:#8398b5}footer a{text-decoration:none}
-    button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f6d47a;outline-offset:4px}
-    @media(max-width:780px){.shell{padding:20px 16px}.layout{grid-template-columns:1fr}.scenarios{display:grid;grid-template-columns:1fr 1fr}.card{padding:18px}.card h2{font-size:18px}.intro{padding-top:30px}.events{max-height:none}footer{flex-direction:column}}
+    .console{align-self:start;position:sticky;top:20px}.card.manual .tag{color:#c2a7ff}.card.manual .run{background:#b7a0ff}.card.refund .run{background:#50d6b3}.card.refund .tag{color:#50d6b3}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.field{display:block;font-size:12px;color:#bacbe2}.field input,.field select{display:block;width:100%;min-width:0;border:1px solid #3b4a62;border-radius:7px;background:#0b1423;color:#e7eef9;padding:9px;margin-top:5px;font:inherit}.field.wide{grid-column:1/-1}.check{display:flex;align-items:center;gap:8px;font-size:13px;color:#c5d5e9;margin:8px 0 14px}.prediction{font-size:12px;color:#d8caff;padding:12px 0;border-top:1px solid #28354a;overflow-wrap:anywhere}.rule-note{font-size:12px!important;margin-top:12px!important;line-height:1.5}
+    button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f6d47a;outline-offset:4px}
+    @media(max-width:780px){.shell{padding:20px 16px}.layout{grid-template-columns:1fr}.console{position:static}.scenarios{display:grid;grid-template-columns:1fr 1fr}.card.manual{grid-column:1/-1}.card{padding:18px}.card h2{font-size:18px}.intro{padding-top:30px}.events{max-height:none}footer{flex-direction:column}}
     @media(max-width:500px){.scenarios{grid-template-columns:1fr}.pill{font-size:10px}.brand-name{font-size:16px}.metrics .metric{padding:12px}.metric strong{font-size:20px}}
   </style>
 </head>
@@ -29,8 +31,16 @@
     <section class="intro"><div class="eyebrow">Live banking simulation</div><h1>See the rules protect<br>every transaction.</h1><p class="muted">Run a scenario to watch suspicious payments get caught, funds get protected, and every decision explained by the live API.</p></section>
     <div class="layout">
       <section class="scenarios" aria-label="Choose a demo">
+        <article class="card manual" id="manual"><div class="tag">Manual playground · Edge cases</div><h2>Try your own values.</h2><p>Change one value and see exactly when the same fraud rule matches.</p>
+          <form id="manual-form">
+            <label class="field wide" for="preset">Load an edge case<select id="preset"><option value="boundary">Exactly at both thresholds</option><option value="below">One Taka below the amount threshold</option><option value="expired">SIM swap 61 minutes ago</option><option value="funds">Insufficient funds</option><option value="known">Previously paid payee</option><option value="custom">Custom values</option></select></label>
+            <div class="fields"><label class="field" for="manual-balance">Opening balance (Taka)<input id="manual-balance" type="number" min="0" max="1000000000000" step="1" value="100000" required></label><label class="field" for="manual-amount">Transfer amount (Taka)<input id="manual-amount" type="number" min="1" max="1000000000000" step="1" value="50000" required></label><label class="field wide" for="manual-minutes">Minutes since SIM swap<input id="manual-minutes" type="number" min="0" max="300" step="1" value="60" required></label></div>
+            <label class="check"><input id="manual-new" type="checkbox" checked>Customer has never paid this payee</label>
+            <div class="prediction" id="prediction" aria-live="polite"></div><button class="run" id="run-manual" type="submit">Run my test →</button>
+          </form><p class="rule-note">Rule: decline and freeze if the SIM swap was ≤60 whole minutes ago, the payee is new, and the amount is ≥৳50,000. Insufficient funds is checked first.</p>
+        </article>
         <article class="card"><div class="tag">Scenario 01 · Account takeover</div><h2>Catch it. Freeze it.</h2><p>A recent SIM swap. A new payee. A transfer of ৳60,000. Watch the rule engine stop the payment and freeze the account.</p><div class="outcome">Expected: DECLINE + FREEZE<br>Protected balance: ৳100,000</div><button class="run" data-demo="1">Run takeover demo →</button></article>
-        <article class="card"><div class="tag">Scenario 02 · Analyst review</div><h2>Hold. Investigate. Release.</h2><p>Two failed logins trigger a hold on ৳15,000. A fraud verdict releases the funds, followed by a salary credit.</p><div class="outcome">Expected: HOLD → FRAUD verdict<br>Final available balance: ৳55,000</div><button class="run" data-demo="2">Run hold & refund demo →</button></article>
+        <article class="card refund"><div class="tag">Scenario 02 · Analyst review</div><h2>Hold. Investigate. Release.</h2><p>Two failed logins trigger a hold on ৳15,000. A fraud verdict releases the funds, followed by a salary credit.</p><div class="outcome">Expected: HOLD → FRAUD verdict<br>Final available balance: ৳55,000</div><button class="run" data-demo="2">Run hold & refund demo →</button></article>
       </section>
       <section class="console" aria-label="Live results">
         <div class="console-head"><h2>Live event stream</h2><span class="counter" id="counter">No scenario running</span></div>
@@ -44,9 +54,26 @@
   </main>
   <script>
     const byId = id => document.getElementById(id);
-    const buttons = [...document.querySelectorAll('[data-demo]')];
+    const controls = [...document.querySelectorAll('button,input,select')];
     const taka = value => '৳' + new Intl.NumberFormat('en-BD').format(value);
     let running = false;
+    const presets = {
+      boundary:{balance:100000,amount:50000,sim_minutes:60,new_payee:true},
+      below:{balance:100000,amount:49999,sim_minutes:60,new_payee:true},
+      expired:{balance:100000,amount:50000,sim_minutes:61,new_payee:true},
+      funds:{balance:49999,amount:50000,sim_minutes:60,new_payee:true},
+      known:{balance:100000,amount:50000,sim_minutes:60,new_payee:false}
+    };
+    function manualValues() {
+      return {balance:Number(byId('manual-balance').value),amount:Number(byId('manual-amount').value),sim_minutes:Number(byId('manual-minutes').value),new_payee:byId('manual-new').checked};
+    }
+    function predict() {
+      if (!byId('manual-form').checkValidity()) { byId('prediction').textContent = 'Enter valid whole-number values.'; return; }
+      const v = manualValues();
+      const blocked = v.amount > v.balance;
+      const fraud = !blocked && v.new_payee && v.sim_minutes <= 60 && v.amount >= 50000;
+      byId('prediction').textContent = 'Expected: ' + (blocked ? 'DECLINE · INSUFFICIENT_FUNDS' : fraud ? 'DECLINE + FREEZE · ACCOUNT_TAKEOVER' : 'APPROVE') + ' · balance ' + taka(blocked || fraud ? v.balance : v.balance - v.amount);
+    }
 
     async function request(path, options = {}, timeout = 8000) {
       const controller = new AbortController();
@@ -98,13 +125,14 @@
 
     async function run(number) {
       if (running) return;
-      running = true; buttons.forEach(button => button.disabled = true);
+      const values = number === 'manual' ? manualValues() : null;
+      running = true; controls.forEach(control => control.disabled = true);
       byId('events').replaceChildren(); byId('progress').style.width = '0%';
       byId('decision').textContent = 'Starting'; byId('balance').textContent = '—';
       status('Loading a fresh demo session…');
       let activeRow = null;
       try {
-        const scenario = await request('/demo/examples/' + number);
+        const scenario = number === 'manual' ? await request('/demo/manual', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)}) : await request('/demo/examples/' + number);
         if (!scenario.response.ok) throw new Error('Unable to load the scenario.');
         const {events, expected} = scenario.body;
         byId('balance').textContent = taka(events[0].config.accounts[0].balance);
@@ -138,10 +166,18 @@
         }
         status(error.name === 'AbortError' ? 'Request exceeded 8 seconds. The service or AI provider may be slow. Run a new demo to retry.' : (error.message || 'Unable to reach the API.'), 'bad');
         byId('decision').textContent = 'Needs attention';
-      } finally { running = false; buttons.forEach(button => button.disabled = false); health(); }
+      } finally { running = false; controls.forEach(control => control.disabled = false); health(); }
     }
 
-    buttons.forEach(button => button.addEventListener('click', () => run(button.dataset.demo)));
+    document.querySelectorAll('[data-demo]').forEach(button => button.addEventListener('click', () => run(button.dataset.demo)));
+    byId('manual-form').addEventListener('submit', event => {event.preventDefault();if(byId('manual-form').reportValidity())run('manual');});
+    byId('preset').addEventListener('change', () => {
+      const preset = presets[byId('preset').value];
+      if (preset) {byId('manual-balance').value=preset.balance;byId('manual-amount').value=preset.amount;byId('manual-minutes').value=preset.sim_minutes;byId('manual-new').checked=preset.new_payee;}
+      predict();
+    });
+    ['manual-balance','manual-amount','manual-minutes','manual-new'].forEach(id => byId(id).addEventListener('input',()=>{byId('preset').value='custom';predict();}));
+    predict();
     health();
   </script>
 </body>

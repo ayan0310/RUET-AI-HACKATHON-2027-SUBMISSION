@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from dotenv import load_dotenv
 
 from app.errors import ContestError
-from app.demos import example
+from app.demos import example, manual_example
 from app.rules.compiler import RuleCompiler
 from app.sessions import SessionManager
 from app.storage import PostgresStorage, SQLiteStorage
@@ -58,6 +58,20 @@ def create_app(storage=None, compiler=None):
             return JSONResponse({"error": "UNKNOWN_DEMO"}, status_code=404)
         title, events, expected = example(int(number))
         return {"title": title, "events": events, "expected": expected}
+
+    @application.post("/demo/manual")
+    async def manual_demo(request: Request):
+        try:
+            values = json.loads(await request.body(), parse_constant=invalid_constant)
+        except (ValueError, UnicodeError):
+            return JSONResponse({"error": "MALFORMED_JSON"}, status_code=400)
+        if type(values) is not dict or any(type(values.get(k)) is not t for k, t in
+                {"balance": int, "amount": int, "sim_minutes": int, "new_payee": bool}.items()):
+            return JSONResponse({"error": "INVALID_DEMO_FIELD"}, status_code=400)
+        if not (0 <= values["balance"] <= 10**12 and 1 <= values["amount"] <= 10**12
+                and 0 <= values["sim_minutes"] <= 300):
+            return JSONResponse({"error": "INVALID_DEMO_FIELD"}, status_code=400)
+        return manual_example(values["balance"], values["amount"], values["sim_minutes"], values["new_payee"])
 
     @application.get("/health")
     async def health():

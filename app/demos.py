@@ -1,10 +1,14 @@
 """Synthetic demo scenarios shared by the browser and command-line client."""
 import uuid
+from datetime import datetime, timedelta
 
 
 CUSTOMER = {"id": "C-DEMO", "segment": "SALARIED", "age_band": "26-35",
             "account_age_days": 1000, "last_active_days": 1,
             "avg_monthly_out": 30000, "home_geo": "Rajshahi"}
+TAKEOVER_RULE = ("If all of these conditions are met: the customer's latest SIM swap was 60 minutes ago or less, "
+                 "it's a transfer to a payee this customer has never paid before, and the amount is at least 50000 Taka, "
+                 "then decline it as an account takeover, freeze the account, and don't check any further rules.")
 
 
 def envelope(session, seq, kind, clock, **fields):
@@ -32,9 +36,7 @@ def example(number):
     session = f"demo-{number}-{uuid.uuid4().hex}"
     if number == 1:
         title = "Decline an account takeover and freeze the account"
-        text = ("If all of these conditions are met: the customer's latest SIM swap was 60 minutes ago or less, "
-                "it's a transfer to a payee this customer has never paid before, and the amount is at least 50000 Taka, "
-                "then decline it as an account takeover, freeze the account, and don't check any further rules.")
+        text = TAKEOVER_RULE
         events = [start(session, 100000, text),
                   envelope(session, 2, "SIM_SWAP", "22:05:00", customer=CUSTOMER),
                   transfer(session, 3, "22:15:00", 60000),
@@ -61,5 +63,26 @@ def example(number):
                     {"decision": "HOLD", "balance_after": 35000, "reason_codes": ["ACCOUNT_TAKEOVER"]},
                     {"decision": "ACK"}, {"decision": "APPROVE", "balance_after": 55000}, {"decision": "ACK"}]
     return title, events, expected
+
+
+def manual_example(balance, amount, sim_minutes, new_payee):
+    session = "manual-" + uuid.uuid4().hex
+    instant = datetime.fromisoformat("2026-12-10T22:01:00+06:00") + timedelta(minutes=sim_minutes, seconds=1)
+    payment = transfer(session, 3, instant.strftime("%H:%M:%S"), amount)
+    payment["ts"] = payment["received_at"] = instant.isoformat()
+    if not new_payee:
+        payment["counterparty"]["first_seen"] = "2026-12-01"
+    ending = envelope(session, 4, "SESSION_END", "22:02:00")
+    ending["ts"] = ending["received_at"] = (instant + timedelta(seconds=1)).isoformat()
+    events = [start(session, balance, TAKEOVER_RULE),
+              envelope(session, 2, "SIM_SWAP", "22:01:00", customer=CUSTOMER), payment, ending]
+    outcome = {"decision": "APPROVE", "reason_codes": ["NONE"], "balance_after": balance - amount, "actions": []}
+    if amount > balance:
+        outcome.update(decision="DECLINE", reason_codes=["INSUFFICIENT_FUNDS"], balance_after=balance)
+    elif new_payee and sim_minutes <= 60 and amount >= 50000:
+        outcome.update(decision="DECLINE", reason_codes=["ACCOUNT_TAKEOVER"], balance_after=balance,
+                       actions=[{"type": "FREEZE", "account_id": "A-DEMO"}])
+    return {"title": "Manual rule boundary test", "events": events,
+            "expected": [{"decision": "ACK"}, {"decision": "ACK"}, outcome, {"decision": "ACK"}]}
 
 
