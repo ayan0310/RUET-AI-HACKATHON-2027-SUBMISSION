@@ -4,6 +4,26 @@ An HTTP rule engine for BYTE CITY AI Hackathon, RUET CSE Fest 2K27.
 It orders simulated banking events, compiles English rules, and maintains balances,
 holds, freezes, and exact duplicate responses independently for each night.
 
+## Submission details
+
+- Public HTTPS base URL: https://ruet-ai-hackathon-2027.onrender.com
+- Submission repository: https://github.com/ayan0310/RUET-AI-HACKATHON-2027-SUBMISSION
+- Submission repository created: **10 December 2026, 9:32:53 PM Bangladesh time**
+  (UTC+06:00), after the portal's 6:00 PM requirement.
+- Development history is preserved with its original commit timestamps.
+- Get the current full commit hash with `git rev-parse HEAD`.
+- The submission repository is private. Follow the portal's instructions to make
+  it public or grant organizer access after the deadline.
+
+During setup, `origin` remains the repository Render currently follows and the
+`submission` remote points to the new submission repository. Before the deadline,
+push any further changes to both so they contain the same final commit:
+
+```text
+git push origin main
+git push submission main
+```
+
 ## Technology and AI disclosure
 
 - Backend: Python 3.12 in Docker, FastAPI, asyncio, httpx, and asyncpg.
