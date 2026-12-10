@@ -26,6 +26,7 @@ git push submission main
 
 ## Technology and AI disclosure
 
+- Development editor: Visual Studio Code (VS Code).
 - Backend: Python 3.12 in Docker, FastAPI, asyncio, httpx, and asyncpg.
 - Storage: Neon PostgreSQL in deployment; SQLite for local development/tests.
 - Browser demo: plain HTML, CSS, and JavaScript. Hosting: Render Docker Web Service.
