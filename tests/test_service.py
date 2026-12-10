@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from app.errors import ContestError
+from app.validation import validate
 from app.main import create_app
 from app.sessions import SessionManager
 from app.storage import SQLiteStorage
@@ -220,6 +221,28 @@ async def test_http_contract_and_json_validation():
                 response = await client.post("/decide", json=event(2, **change))
                 assert response.status_code == 400 and response.json()["error"] == expected
             assert (await client.post("/decide", json=event(2))).status_code == 200
+
+
+async def test_browser_demo_serves_unique_valid_sessions_without_credentials(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "private-browser-test-key")
+    app = create_app(SQLiteStorage(":memory:"), DirectCompiler())
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            page = await client.get("/")
+            assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+            assert 'data-demo="1"' in page.text and 'data-demo="2"' in page.text
+            assert "private-browser-test-key" not in page.text
+            for number, expected_count in ((1, 5), (2, 7)):
+                response = await client.get(f"/demo/examples/{number}")
+                assert response.status_code == 200
+                scenario = response.json()
+                assert len(scenario["events"]) == len(scenario["expected"]) == expected_count
+                for delivery in scenario["events"]:
+                    validate(delivery)
+                another = (await client.get(f"/demo/examples/{number}")).json()
+                assert another["events"][0]["session_id"] != scenario["events"][0]["session_id"]
+                assert "private-browser-test-key" not in response.text
+            assert (await client.get("/demo/examples/3")).status_code == 404
 
 
 async def test_official_night_zero_engine_replay():

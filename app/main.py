@@ -3,13 +3,15 @@ import json
 import logging
 import os
 import time
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from dotenv import load_dotenv
 
 from app.errors import ContestError
+from app.demos import example
 from app.rules.compiler import RuleCompiler
 from app.sessions import SessionManager
 from app.storage import PostgresStorage, SQLiteStorage
@@ -45,6 +47,17 @@ def create_app(storage=None, compiler=None):
 
     application = FastAPI(title="Night Watch", version="1.0.0", lifespan=lifespan,
                           docs_url=None, redoc_url=None, openapi_url=None)
+
+    @application.get("/", response_class=HTMLResponse)
+    async def home():
+        return HTMLResponse((Path(__file__).parent / "static" / "index.html").read_text(encoding="utf-8"))
+
+    @application.get("/demo/examples/{number}")
+    async def demo_example(number: str):
+        if number not in {"1", "2"}:
+            return JSONResponse({"error": "UNKNOWN_DEMO"}, status_code=404)
+        title, events, expected = example(int(number))
+        return {"title": title, "events": events, "expected": expected}
 
     @application.get("/health")
     async def health():

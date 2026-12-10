@@ -57,6 +57,10 @@ avoiding Windows `TEMP` paths or directories owned by a different test runner.
 
 - `GET /health`: HTTP 200 with `{"status":"ok"}` after database startup succeeds.
 - `POST /decide`: one event JSON object, with the contest's response schema.
+- `GET /`: browser demo page with buttons for both synthetic scenarios. Open the
+  service's base URL to run real events and inspect responses without a terminal.
+- `GET /demo/examples/1` and `/demo/examples/2`: fresh synthetic scenarios for the
+  page; pressing Run sends each event to the same `/decide` endpoint as the grader.
 - No authentication, callbacks, polling, or dashboard required by the grader.
 - Ordinary events return 200. Invalid requests return the contest's 400 codes.
   Conflicting duplicates and skipped sequence numbers return 409.

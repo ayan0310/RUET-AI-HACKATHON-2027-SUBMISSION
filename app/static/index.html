@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Night Watch · Live banking demo</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e7eef9;background:#0b1220;line-height:1.55}
+    *{box-sizing:border-box}body{margin:0}a{color:#97d4ff}button{font:inherit;cursor:pointer}button:disabled{cursor:wait;opacity:.55}
+    .shell{max-width:1180px;margin:auto;padding:32px 28px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #253147;padding-bottom:22px}
+    .brand{display:flex;align-items:center;gap:12px}.mark{display:grid;place-items:center;width:42px;height:46px;border:1px solid #40d9b3;border-radius:12px 12px 18px 18px;color:#40d9b3;font-weight:850;letter-spacing:-2px}
+    .brand-name{font-weight:750;font-size:18px}.eyebrow{font-size:11px;letter-spacing:2px;color:#8ca0bc;text-transform:uppercase}.pill{border:1px solid #35435b;border-radius:100px;padding:6px 12px;font-size:12px;color:#acbad0}.pill[data-state="ok"]{color:#6aefc5;border-color:#23644f}.pill[data-state="bad"]{color:#ffb6a6;border-color:#7b403b}
+    .intro{padding:40px 0 28px;max-width:770px}h1{font-size:clamp(29px,4.5vw,45px);line-height:1.15;letter-spacing:-1.5px;margin:10px 0 15px}.muted{color:#9cacc4}.intro p{max-width:650px;margin:0;font-size:16px}
+    .layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:22px}.scenarios{display:flex;flex-direction:column;gap:16px}.card,.console{border:1px solid #28354a;border-radius:16px;background:#111c2e}.card{padding:23px}.card .tag{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#82c6ff}.card h2{font-size:20px;margin:9px 0}.card p{font-size:14px;margin:0 0 16px;color:#a6b5cb}.outcome{padding:11px 0 17px;font-size:12px;border-top:1px solid #28354a;color:#c1d1e7}.run{width:100%;border:0;border-radius:9px;background:#6ab8ff;color:#0b1726;font-weight:750;padding:11px 16px}.card:nth-child(2) .run{background:#50d6b3}.card:nth-child(2) .tag{color:#50d6b3}
+    .console{min-width:0;overflow:hidden;display:flex;flex-direction:column}.console-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:17px 20px;border-bottom:1px solid #28354a}.console-head h2{font-size:14px;margin:0}.counter{font-size:12px;color:#99adc7}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#28354a;border-bottom:1px solid #28354a}.metric{padding:16px 20px;background:#111c2e}.metric small{display:block;color:#9cacc4;font-size:11px;text-transform:uppercase;letter-spacing:1px}.metric strong{display:block;font-size:23px;font-variant-numeric:tabular-nums;margin-top:3px}.progress{height:3px;background:#1a2941}.progress>div{height:100%;width:0;background:#50d6b3;transition:width .2s}
+    .status{padding:15px 20px;font-size:13px;margin:0;color:#b6c7dd;border-bottom:1px solid #28354a}.status[data-state="bad"]{color:#ffb6a6}.status[data-state="ok"]{color:#6aefc5}.events{padding:0 20px;max-height:570px;overflow:auto;flex:1;min-height:330px}.empty{padding:65px 15px;text-align:center;color:#8fa3bf}.empty strong{display:block;color:#c1d1e7;margin-bottom:8px}.step{padding:15px 0;border-bottom:1px solid #263348}.step:last-child{border-bottom:0}.step-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.event-name{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}.badge{font-size:10px;letter-spacing:1px;border-radius:5px;padding:3px 7px;font-weight:750;background:#213449;color:#c5d7ed}.badge[data-state="ok"]{color:#70edc6;background:#173d34}.badge[data-state="bad"]{color:#ffb4ab;background:#4c292b}.step-note{font-size:12px;color:#a7b8d0;margin:7px 0}details{font-size:12px;color:#8fcaff;margin-top:8px}summary{cursor:pointer}pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c6d7ec;background:#0b1423;border-radius:7px;padding:12px;max-height:300px;overflow:auto}footer{display:flex;justify-content:space-between;gap:15px;margin-top:23px;font-size:12px;color:#8398b5}footer a{text-decoration:none}
+    button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f6d47a;outline-offset:4px}
+    @media(max-width:780px){.shell{padding:20px 16px}.layout{grid-template-columns:1fr}.scenarios{display:grid;grid-template-columns:1fr 1fr}.card{padding:18px}.card h2{font-size:18px}.intro{padding-top:30px}.events{max-height:none}footer{flex-direction:column}}
+    @media(max-width:500px){.scenarios{grid-template-columns:1fr}.pill{font-size:10px}.brand-name{font-size:16px}.metrics .metric{padding:12px}.metric strong{font-size:20px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><div class="mark" aria-hidden="true">NW</div><div><div class="brand-name">Night Watch</div><div class="eyebrow">Byte City Bank</div></div></div>
+      <span class="pill" id="health" role="status">Checking API…</span>
+    </header>
+    <section class="intro"><div class="eyebrow">Live banking simulation</div><h1>See the rules protect<br>every transaction.</h1><p class="muted">Run a scenario to watch suspicious payments get caught, funds get protected, and every decision explained by the live API.</p></section>
+    <div class="layout">
+      <section class="scenarios" aria-label="Choose a demo">
+        <article class="card"><div class="tag">Scenario 01 · Account takeover</div><h2>Catch it. Freeze it.</h2><p>A recent SIM swap. A new payee. A transfer of ৳60,000. Watch the rule engine stop the payment and freeze the account.</p><div class="outcome">Expected: DECLINE + FREEZE<br>Protected balance: ৳100,000</div><button class="run" data-demo="1">Run takeover demo →</button></article>
+        <article class="card"><div class="tag">Scenario 02 · Analyst review</div><h2>Hold. Investigate. Release.</h2><p>Two failed logins trigger a hold on ৳15,000. A fraud verdict releases the funds, followed by a salary credit.</p><div class="outcome">Expected: HOLD → FRAUD verdict<br>Final available balance: ৳55,000</div><button class="run" data-demo="2">Run hold & refund demo →</button></article>
+      </section>
+      <section class="console" aria-label="Live results">
+        <div class="console-head"><h2>Live event stream</h2><span class="counter" id="counter">No scenario running</span></div>
+        <div class="progress" aria-hidden="true"><div id="progress"></div></div>
+        <div class="metrics"><div class="metric"><small>Available balance</small><strong id="balance">—</strong></div><div class="metric"><small>Latest decision</small><strong id="decision">Ready</strong></div></div>
+        <p class="status" id="status" role="status" aria-live="polite">Choose a scenario to begin.</p>
+        <div class="events" id="events"><div class="empty"><strong>Your next decision starts here.</strong>Each event will show its actual response, expected result, and processing time.</div></div>
+      </section>
+    </div>
+    <footer><span>Synthetic transactions · Live requests to this deployed service</span><a href="/health" target="_blank" rel="noopener">View API health ↗</a></footer>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const buttons = [...document.querySelectorAll('[data-demo]')];
+    const taka = value => '৳' + new Intl.NumberFormat('en-BD').format(value);
+    let running = false;
+
+    async function request(path, options = {}, timeout = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await fetch(path, {...options, signal: controller.signal, cache: 'no-store'});
+        const body = await response.json();
+        return {response, body};
+      } finally { clearTimeout(timer); }
+    }
+
+    function same(a, b) {
+      if (a === b) return true;
+      if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+      if (Array.isArray(a) !== Array.isArray(b)) return false;
+      const keys = Object.keys(b);
+      return Object.keys(a).length === keys.length && keys.every(key => same(a[key], b[key]));
+    }
+
+    async function health() {
+      const badge = byId('health');
+      try {
+        const {response, body} = await request('/health');
+        if (!response.ok || body.status !== 'ok') throw new Error('API is starting');
+        badge.textContent = '● API online'; badge.dataset.state = 'ok';
+      } catch (_) { badge.textContent = '● API unavailable'; badge.dataset.state = 'bad'; }
+    }
+
+    function status(text, state = '') {
+      byId('status').textContent = text;
+      byId('status').dataset.state = state;
+    }
+
+    function step(event) {
+      const article = document.createElement('article'); article.className = 'step';
+      const top = document.createElement('div'); top.className = 'step-top';
+      const name = document.createElement('span'); name.className = 'event-name'; name.textContent = String(event.seq).padStart(2,'0') + ' · ' + event.type;
+      const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'RUNNING';
+      const note = document.createElement('p'); note.className = 'step-note'; note.textContent = event.type === 'SESSION_START' ? 'Compiling the scenario’s English rule…' : 'Waiting for the API…';
+      top.append(name, badge); article.append(top, note); byId('events').append(article); article.scrollIntoView({block:'nearest'});
+      return {article, badge, note};
+    }
+
+    function showJson(row, label, value) {
+      const details = document.createElement('details'); const summary = document.createElement('summary');
+      summary.textContent = label; const pre = document.createElement('pre'); pre.textContent = JSON.stringify(value, null, 2);
+      details.append(summary, pre); row.article.append(details);
+    }
+
+    async function run(number) {
+      if (running) return;
+      running = true; buttons.forEach(button => button.disabled = true);
+      byId('events').replaceChildren(); byId('progress').style.width = '0%';
+      byId('decision').textContent = 'Starting'; byId('balance').textContent = '—';
+      status('Loading a fresh demo session…');
+      let activeRow = null;
+      try {
+        const scenario = await request('/demo/examples/' + number);
+        if (!scenario.response.ok) throw new Error('Unable to load the scenario.');
+        const {events, expected} = scenario.body;
+        byId('balance').textContent = taka(events[0].config.accounts[0].balance);
+        for (let index = 0; index < events.length; index++) {
+          const event = events[index]; activeRow = step(event);
+          byId('counter').textContent = 'Event ' + (index + 1) + ' of ' + events.length;
+          status(event.type === 'SESSION_START' ? 'Compiling the live rule with Gemini…' : 'Processing ' + event.type + '…');
+          const started = performance.now();
+          const {response, body} = await request('/decide', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(event)});
+          const elapsed = Math.round(performance.now() - started);
+          const passed = response.status === 200 && Object.entries(expected[index]).every(([key, value]) => same(body[key], value));
+          activeRow.badge.textContent = passed ? 'PASS' : 'FAIL'; activeRow.badge.dataset.state = passed ? 'ok' : 'bad';
+          activeRow.note.textContent = 'HTTP ' + response.status + ' · ' + elapsed + ' ms · ' + (body.explanation || body.error || body.decision || 'Response received');
+          showJson(activeRow, 'Actual API response', body); showJson(activeRow, 'Request and expected fields', {request:event, expected:expected[index]});
+          if (typeof body.balance_after === 'number') byId('balance').textContent = taka(body.balance_after);
+          byId('decision').textContent = body.decision || 'Error';
+          if (!passed) {
+            const message = body.error === 'COMPILATION_FAILED' ? 'Rule compilation failed. Check the service logs and Gemini quota, then run a new demo.' : 'The API response did not match this scenario’s expected result.';
+            throw new Error(message);
+          }
+          byId('progress').style.width = ((index + 1) / events.length * 100) + '%';
+          activeRow = null;
+        }
+        byId('counter').textContent = events.length + ' / ' + events.length + ' passed';
+        byId('decision').textContent = 'Completed';
+        status('All events passed. These results came from the live API.', 'ok');
+      } catch (error) {
+        if (activeRow && activeRow.badge.textContent === 'RUNNING') {
+          activeRow.badge.textContent = 'ERROR'; activeRow.badge.dataset.state = 'bad';
+          activeRow.note.textContent = 'The request did not complete.';
+        }
+        status(error.name === 'AbortError' ? 'Request exceeded 8 seconds. The service or AI provider may be slow. Run a new demo to retry.' : (error.message || 'Unable to reach the API.'), 'bad');
+        byId('decision').textContent = 'Needs attention';
+      } finally { running = false; buttons.forEach(button => button.disabled = false); health(); }
+    }
+
+    buttons.forEach(button => button.addEventListener('click', () => run(button.dataset.demo)));
+    health();
+  </script>
+</body>
+</html>
