@@ -8,4 +8,5 @@ def combine(matches, default):
     decision = max((rule["then"]["decision"] for rule in matches), key=SEVERITY.__getitem__)
     reasons = list(dict.fromkeys(rule["then"]["reason"] for rule in matches
                                 if rule["then"]["decision"] == decision))
+    reasons = [reason for reason in reasons if reason != "NONE"] or ["NONE"]
     return decision, reasons

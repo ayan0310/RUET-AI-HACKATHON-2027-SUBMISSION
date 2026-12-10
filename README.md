@@ -4,6 +4,19 @@ An HTTP rule engine for BYTE CITY AI Hackathon, RUET CSE Fest 2K27.
 It orders simulated banking events, compiles English rules, and maintains balances,
 holds, freezes, and exact duplicate responses independently for each night.
 
+## Technology and AI disclosure
+
+- Backend: Python 3.12 in Docker, FastAPI, asyncio, httpx, and asyncpg.
+- Storage: Neon PostgreSQL in deployment; SQLite for local development/tests.
+- Browser demo: plain HTML, CSS, and JavaScript. Hosting: Render Docker Web Service.
+- Runtime AI: Google Gemini `gemini-3.5-flash-lite` translates English rules that
+  the exact amount-only grammar cannot parse. All decisions and ledger effects
+  execute in deterministic Python. Keys are provided through environment variables.
+- Coding assistant: OpenAI Codex assisted with planning, code, tests, debugging,
+  and deployment verification.
+- Optional provider: the code supports OpenAI `gpt-4.1-mini`, but the verified live
+  configuration uses Gemini. OpenAI provider tests use mocked API responses.
+
 ## Run locally (PowerShell)
 
 ```powershell
@@ -167,7 +180,11 @@ even if evaluation stops before reaching that rule. Early pipeline exits omit fa
    URL. Check live compilation and decision latency, not only the health response.
 6. Verify PostgreSQL recovery before submission: make requests, restart the service,
    and confirm a duplicate returns the identical response without another debit.
-7. Record the explanation video and submit the base URL plus GitHub repository.
+7. Record the explanation video. Prepare the Team ID, public HTTPS base URL,
+   GitHub repository URL, and final full commit hash (`git rev-parse HEAD`) for
+   the official submission form. The portal requires a repository created after
+   6:00 PM Bangladesh time with regular commits, a complete README disclosing
+   AI models/assistants, and public visibility or organizer access after the deadline.
    Keep the service running until 12 December 2026, 10:00 PM Bangladesh time.
 
 Automatic deployment is disabled in the Blueprint. Do not make commits or redeploy
@@ -188,6 +205,8 @@ provider limits before relying on this setup:
 - Organizer clarification: the strictest matched decision wins (**DECLINE > HOLD
   > APPROVE**). Only matching rules with that winning rule-engine decision
   contribute reason codes. Reasons remain distinct and in evaluation order;
+  `NONE` is omitted whenever any other winning reason exists, and `["NONE"]`
+  is retained when no other winning reason exists.
   `matched_rules` still lists every matched rule up to a matching stop rule.
 - Browser checks "Check winning rules" and "Check duplicate arrivals" cover
   mixed rule decisions and retries with different arrival timestamps. The latter

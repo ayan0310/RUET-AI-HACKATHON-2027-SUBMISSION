@@ -71,13 +71,15 @@ def example(number):
              "text": "If the amount is at least 1000 Taka, approve it with no fraud reason, and keep checking the rest."},
             {"id": "R-HOLD", "priority": 20, "enabled": True,
              "text": "If the amount is at least 2000 Taka, hold it for the analysts as mule activity, and keep checking the rest."},
+            {"id": "R-DECLINE-NONE", "priority": 25, "enabled": True,
+             "text": "If the amount is at least 3000 Taka, decline it with no fraud reason, and keep checking the rest."},
             {"id": "R-DECLINE", "priority": 30, "enabled": True,
              "text": "If the amount is at least 3000 Taka, decline it as an account takeover, freeze the account, and keep checking the rest."}]
         events = [beginning, transfer(session, 2, "22:01:00", 5000),
                   transfer(session, 3, "22:02:00", 1000), envelope(session, 4, "SESSION_END", "22:03:00")]
         expected = [{"decision": "ACK"},
                     {"decision": "DECLINE", "reason_codes": ["ACCOUNT_TAKEOVER"],
-                     "matched_rules": ["R-APPROVE", "R-HOLD", "R-DECLINE"], "balance_after": 10000,
+                     "matched_rules": ["R-APPROVE", "R-HOLD", "R-DECLINE-NONE", "R-DECLINE"], "balance_after": 10000,
                      "actions": [{"type": "FREEZE", "account_id": "A-DEMO"}]},
                     {"decision": "DECLINE", "reason_codes": ["ACCOUNT_FROZEN"], "balance_after": 10000},
                     {"decision": "ACK"}]

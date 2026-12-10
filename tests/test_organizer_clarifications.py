@@ -64,6 +64,29 @@ async def test_hold_wins_over_approve_and_none_is_a_valid_winning_reason(manager
     assert result["matched_rules"] == ["R-A", "R-H"]
 
 
+@pytest.mark.parametrize("decision", ["APPROVE", "HOLD", "DECLINE"])
+@pytest.mark.parametrize("reasons", [
+    ["NONE", "CARD_TESTING", "MULE_ACTIVITY", "NONE", "CARD_TESTING"],
+    ["CARD_TESTING", "MULE_ACTIVITY", "NONE"],
+])
+async def test_none_is_suppressed_only_when_other_winning_reasons_exist(manager, decision, reasons):
+    rules = [rule(f"R-{index}", decision=decision, reason=reason, priority=index)
+             for index, reason in enumerate(reasons)]
+    await manager.decide(start(rules=rules))
+    result = (await manager.decide(event(2)))[1]
+    assert result["decision"] == decision
+    assert result["reason_codes"] == ["CARD_TESTING", "MULE_ACTIVITY"]
+    assert result["matched_rules"] == [r["id"] for r in rules]
+
+
+@pytest.mark.parametrize("decision", ["APPROVE", "HOLD", "DECLINE"])
+async def test_only_none_winning_reasons_remain_a_single_none(manager, decision):
+    await manager.decide(start(rules=[rule("R-1", decision=decision, reason="NONE"),
+                                    rule("R-2", decision=decision, reason="NONE")]))
+    result = (await manager.decide(event(2)))[1]
+    assert result["reason_codes"] == ["NONE"]
+
+
 async def test_stop_rule_prevents_later_stricter_rule_but_keeps_prior_winner(manager):
     await manager.decide(start(rules=[
         rule("R-A", decision="APPROVE", reason="NONE", priority=1),
